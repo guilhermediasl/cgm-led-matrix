@@ -151,6 +151,7 @@ To check a config file without the page, run `python configurator/validate_confi
 | `time_format` | `"24h"` | `24h`, `12h`, `compact` (1405), `HH:MM`, `HH:MM:SS` or `MM:SS`. |
 | `time_position` | `"top-right"` | `top-left`, `top-right`, `bottom-left`, `bottom-right` or `bottom`. |
 | `night_brightness` | `10` | Brightness in percent (5–100) from 22:00 to 06:59; daytime is 100%. A fraction such as `0.1` is read as 10%. |
+| `night_image_brightness` | `100` | At night, scale the image colours to this percent (10–100) to go darker than the display's 5% minimum. `100` leaves them unchanged. Lit pixels never drop to black, but very low values can shift colours. |
 | `stale_minutes` | `15` | Minutes without a new reading before the stale mark appears. |
 | `google_calendar_enabled` | `false` | Keep one ten-minute event with the current reading in Google Calendar. |
 | `google_calendar_id` | `"primary"` | Calendar name (e.g. `cgm`) or `primary`. |

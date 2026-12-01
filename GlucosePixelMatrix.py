@@ -88,6 +88,7 @@ class GlucoseMatrixDisplay:
         self.display_action = None
         self.matrix_client = None
         self.rendered_state = None
+        self.rendered_dim = 1.0
         self.showing_fixed_image = False
         self.http = requests.Session()
         self.last_night_state = None
@@ -143,6 +144,9 @@ class GlucoseMatrixDisplay:
         self.os = self.config.get('os', 'linux').lower()
         self.image_out = self.config.get('image out', 'led matrix')
         self.night_brightness = self.normalize_brightness(self.config.get('night_brightness'))
+        # The display cannot go below 5%, so at night the image colours can be
+        # scaled down as well (percent; 100 leaves them unchanged).
+        self.night_image_brightness = self.normalize_image_brightness(self.config.get('night_image_brightness'))
         # Age of the newest reading after which the display marks the data as stale.
         self.stale_minutes = self.config.get('stale_minutes', 15)
         self.max_time = self.stale_minutes * 60 * 1000  # milliseconds
@@ -175,6 +179,25 @@ class GlucoseMatrixDisplay:
         if 0 < value < 1:
             value *= 100
         return max(cls.MIN_BRIGHTNESS, min(100, round(value)))
+
+    MIN_IMAGE_BRIGHTNESS = 10
+
+    @classmethod
+    def normalize_image_brightness(cls, value) -> int:
+        """Night image colour scale as a percent (10-100); missing or invalid means 100 (off)."""
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return 100
+        if 0 < value < 1:
+            value *= 100
+        return max(cls.MIN_IMAGE_BRIGHTNESS, min(100, round(value)))
+
+    def _image_dim(self) -> float:
+        """Colour scale factor for the image drawn right now."""
+        if self.night_image_brightness >= 100 or not get_nightmode():
+            return 1.0
+        return self.night_image_brightness / 100
 
     def _setup_paths(self):
         """Initialize file paths for images and outputs."""
@@ -242,7 +265,8 @@ class GlucoseMatrixDisplay:
             return
         else:
             output_path = self.OUTPUT_IMAGE_PATH
-            self.pixelMatrix.generate_image(output_path)
+            self.rendered_dim = self._image_dim()
+            self.pixelMatrix.generate_image(output_path, dim=self.rendered_dim)
             self.rendered_state = state or self._display_state()
         self.display_action = ("image", output_path)
         logging.info(f"Output generated and saved as {output_path}")
@@ -286,9 +310,9 @@ class GlucoseMatrixDisplay:
             return False
         if not getattr(self, "json_entries_data", None):
             return False
-        if self.rendered_state == self._display_state():
+        if self.rendered_state == self._display_state() and self.rendered_dim == self._image_dim():
             return False
-        logging.info("Clock or reading age changed, redrawing.")
+        logging.info("Clock, reading age or night dimming changed, redrawing.")
         self.update_glucose_command(stale_data=self.stale_data_displayed, fetch_data=False)
         self.run_command()
         return True

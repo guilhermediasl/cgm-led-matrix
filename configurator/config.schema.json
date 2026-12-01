@@ -115,6 +115,17 @@
       "x-widget": "range",
       "x-group": "night"
     },
+    "night_image_brightness": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-min": 10,
+      "title": "Night image colours",
+      "description": "The display cannot go below 5%, so at night the image colours are also scaled to this percent to make it darker. 100% leaves them unchanged. Very low values can make colours look different.",
+      "x-unit": "%",
+      "x-widget": "range",
+      "x-group": "night"
+    },
     "stale_minutes": {
       "type": "integer",
       "minimum": 1,

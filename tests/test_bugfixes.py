@@ -270,3 +270,40 @@ class TestNightBrightness:
         self._loop_once(display, monkeypatch)
         assert sent[0] == ("reset", None)
         assert sent[1] == ("brightness", display.night_brightness)
+
+
+class TestNightImageDimming:
+    @pytest.mark.parametrize("value,expected", [
+        (None, 100), ("bad", 100), (50, 50), (0.5, 50), (5, 10), (150, 100),
+    ])
+    def test_setting_is_a_valid_percent(self, value, expected):
+        assert GlucoseMatrixDisplay.normalize_image_brightness(value) == expected
+
+    def test_dim_keeps_lit_channels_visible(self):
+        from PixelMatrix import PixelMatrix
+        assert PixelMatrix.dim_channel(200, 0.5) == 100
+        assert PixelMatrix.dim_channel(1, 0.1) == 1
+        assert PixelMatrix.dim_channel(0, 0.5) == 0
+        assert PixelMatrix.dim_channel(200, 1.0) == 200
+
+    def test_dimmed_only_at_night(self, make_display, monkeypatch):
+        display = make_display(night_image_brightness=40)
+        monkeypatch.setattr(gpm, "get_nightmode", lambda: False)
+        assert display._image_dim() == 1.0
+        monkeypatch.setattr(gpm, "get_nightmode", lambda: True)
+        assert display._image_dim() == 0.4
+
+    def test_off_by_default(self, make_display, monkeypatch):
+        monkeypatch.setattr(gpm, "get_nightmode", lambda: True)
+        assert make_display()._image_dim() == 1.0
+
+    def test_night_start_triggers_redraw(self, make_display, monkeypatch):
+        display = make_display(night_image_brightness=40)
+        display.pixelMatrix = MagicMock()
+        display.json_entries_data = [{"sgv": 120}]
+        display.rendered_state = display._display_state()
+        display.rendered_dim = 1.0  # drawn during the day
+        display.update_glucose_command = MagicMock()
+        display.run_command = MagicMock()
+        monkeypatch.setattr(gpm, "get_nightmode", lambda: True)
+        assert display.refresh_display_if_needed() is True

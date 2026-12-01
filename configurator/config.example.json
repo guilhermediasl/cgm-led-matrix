@@ -12,6 +12,7 @@
   "low boundary glucose": 70,
   "high boundary glucose": 160,
   "night_brightness": 10,
+  "night_image_brightness": 100,
   "stale_minutes": 15,
   "PIXEL_INTERVAL": 5,
   "google_calendar_enabled": false,

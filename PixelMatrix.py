@@ -563,17 +563,26 @@ class PixelMatrix:
             no_data_amount = 0
         return round(no_data_amount)
 
-    def generate_image(self, output_file="output_image.png"):
+    @staticmethod
+    def dim_channel(value: int, factor: float) -> int:
+        """Scale one colour channel, keeping any lit channel at 1 or more so
+        faint details (interval lines, colon) dim instead of disappearing."""
+        if value <= 0 or factor >= 1:
+            return int(value)
+        return max(1, round(value * factor))
+
+    def generate_image(self, output_file="output_image.png", dim: float = 1.0):
         """Export current matrix as PNG image.
-        
+
         Args:
             output_file: Name for the output PNG file
+            dim: Colour scale factor (1.0 = unchanged), used to darken the image at night
         """
         pixel_matrix = self.pixels
 
         png_matrix = []
         for row in pixel_matrix:
-            png_matrix.append([val for pixel in row for val in pixel])
+            png_matrix.append([self.dim_channel(val, dim) for pixel in row for val in pixel])
 
         with open(output_file, "wb") as f:
             writer = png.Writer(self.matrix_size, self.matrix_size, greyscale=False) # type: ignore

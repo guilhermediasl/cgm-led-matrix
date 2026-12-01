@@ -22,6 +22,7 @@ class ConfigModel(BaseModel):
     low_boundary_glucose: Optional[int] = Field(None, alias="low boundary glucose")
     high_boundary_glucose: Optional[int] = Field(None, alias="high boundary glucose")
     night_brightness: Optional[float] = Field(10.0, ge=0, le=100)
+    night_image_brightness: Optional[float] = Field(100.0, ge=0, le=100)
     stale_minutes: int = Field(15, ge=1, description="Minutes without a reading before the data is marked stale")
     PIXEL_INTERVAL: int = Field(5)
     google_calendar_enabled: bool = Field(False)
